@@ -24,3 +24,109 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* --- Simple responsive helpers --- */
+
+/* メインレイアウト: PC では左右2カラム、スマホでは縦1カラム */
+.layout-main {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .layout-main {
+    flex-direction: column;
+    padding-bottom: 16px;
+  }
+}
+
+/* セクションカード一覧: PC では2カラム、スマホでは1カラム */
+.sections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .sections-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* セクション内の動画カード一覧: PC3カラム / タブレット2カラム / スマホ2カラム */
+.videos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1023px) {
+  .videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* セクション詳細ページの3カラム: スマホでは1カラムに */
+.section-detail-grid {
+  display: grid;
+}
+
+@media (max-width: 768px) {
+  .section-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* サイドバー: PC では常時表示、スマホではハンバーガーから開く */
+.sidebar-desktop {
+  display: block;
+}
+
+.sidebar-mobile-toggle {
+  display: none;
+}
+
+.sidebar-mobile-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-desktop {
+    display: none;
+  }
+
+  .sidebar-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-mobile-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.5);
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
+    z-index: 50;
+  }
+
+  .sidebar-mobile-panel {
+    width: 260px;
+    max-width: 80%;
+    background-color: #ffffff;
+    padding: 16px 8px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.35);
+    border-right: 1px solid #e5e7eb;
+  }
+}
+
+
