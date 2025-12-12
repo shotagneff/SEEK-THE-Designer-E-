@@ -38,11 +38,19 @@ export default function LoginPage() {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, first_login_completed")
       .eq("id", user.id)
       .maybeSingle();
 
     const role = profile?.role;
+    const firstLoginCompleted = profile?.first_login_completed ?? false;
+
+    // 初回ログイン時はチュートリアル画面へ
+    if (!firstLoginCompleted) {
+      router.push("/tutorial/welcome");
+      setLoading(false);
+      return;
+    }
 
     if (role === "teacher") {
       router.push("/teacher");

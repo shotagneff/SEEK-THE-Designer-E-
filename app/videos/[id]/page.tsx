@@ -750,8 +750,115 @@ export default function VideoPage() {
             }}
           >
             <div>
-              {/* セクションタイトルなど（元のまま） */}
-              {/* ...ここは元と同じで OK。必要なら後で細かく戻す */}
+              <h1
+                style={{
+                  fontSize: 22,
+                  fontWeight: 700,
+                  marginBottom: 4,
+                }}
+              >
+                {sectionMeta
+                  ? `セクション${
+                      sectionMeta.order_index ?? ""
+                    }${sectionMeta.title ? `: ${sectionMeta.title}` : ""}`
+                  : "セクション"}
+              </h1>
+              {sectionProgress && (
+                <div
+                  style={{
+                    marginTop: 4,
+                    marginBottom: 4,
+                    fontSize: 11,
+                    color: "#6b7280",
+                  }}
+                >
+                  <div
+                    style={{
+                      marginBottom: 2,
+                    }}
+                  >
+                    セクション進捗: {sectionProgress.completed} /{" "}
+                    {sectionProgress.total} 本 完了（{sectionProgress.percent}%）
+                  </div>
+                  <div
+                    style={{
+                      width: 260,
+                      height: 6,
+                      borderRadius: 999,
+                      backgroundColor: "#e5e7eb",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${sectionProgress.percent}%`,
+                        height: "100%",
+                        background:
+                          "linear-gradient(90deg, #22c55e, #22c55e80)",
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              <div
+                style={{
+                  marginTop: 2,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: "#111827",
+                }}
+              >
+                {videoTitle}
+              </div>
+              <div
+                style={{
+                  marginTop: 6,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 12,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={handleLikeVideo}
+                  disabled={hasLikedVideo}
+                  style={{
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    border: hasLikedVideo
+                      ? "1px solid #2563eb"
+                      : "1px solid #d1d5db",
+                    backgroundColor: hasLikedVideo ? "#e0f2fe" : "#f9fafb",
+                    color: hasLikedVideo ? "#1d4ed8" : "#374151",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    cursor: hasLikedVideo ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 14,
+                    }}
+                  >
+                    👍
+                  </span>
+                  <span>
+                    {hasLikedVideo
+                      ? "この動画を高評価済み"
+                      : "この動画を高評価"}
+                  </span>
+                </button>
+                <span
+                  style={{
+                    color: "#6b7280",
+                    fontSize: 11,
+                  }}
+                >
+                  高評価 {videoLikeCount}
+                </span>
+              </div>
             </div>
 
             {/* 動画プレイヤー */}

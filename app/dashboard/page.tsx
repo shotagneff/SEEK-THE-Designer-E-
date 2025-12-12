@@ -34,6 +34,7 @@ export default function DashboardPage() {
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [planId, setPlanId] = useState<string | null>(null);
+  const [currentPlan, setCurrentPlan] = useState<string | null>(null);
 
   const activeAssignments = [
     {
@@ -84,12 +85,13 @@ export default function DashboardPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("email, role")
+        .select("email, role, plan")
         .eq("id", user.id)
         .maybeSingle();
 
       setEmail(profile?.email ?? user.email ?? null);
       setRole((profile?.role as Role | null) ?? "student");
+      setCurrentPlan((profile?.plan as string) ?? null);
 
       const { data: subscription } = await supabase
         .from("subscriptions")
@@ -247,6 +249,8 @@ export default function DashboardPage() {
 
               <div
                 style={{
+                  display: "flex",
+                  alignItems: "center",
                   gap: 12,
                 }}
               >
@@ -282,26 +286,208 @@ export default function DashboardPage() {
                   </svg>
                 </button>
 
-                {/* 簡易プロフィール */}
+                {/* 現在のプラン + プロフィール */}
                 <div
                   style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: "999px",
-                    background:
-                      "linear-gradient(135deg, #f97316, #ec4899, #6366f1)",
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    color: "white",
-                    fontSize: 14,
-                    fontWeight: 700,
+                    gap: 10,
                   }}
                 >
-                  {email ? email[0]?.toUpperCase() : "S"}
+                  {currentPlan && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-end",
+                        gap: 4,
+                        fontSize: 11,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <span
+                          style={{
+                            color: "#6b7280",
+                          }}
+                        >
+                          現在のプラン
+                        </span>
+                        <span
+                          style={{
+                            padding: "2px 8px",
+                            borderRadius: 999,
+                            backgroundColor: "#e5e7eb",
+                            fontSize: 11,
+                          }}
+                        >
+                          {currentPlan === "free"
+                            ? "無料プラン"
+                            : currentPlan === "paid"
+                            ? "有料プラン"
+                            : "プラン未設定"}
+                        </span>
+                      </div>
+
+                      {currentPlan === "free" && (
+                        <Link
+                          href="/billing"
+                          style={{
+                            textDecoration: "none",
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            border: "1px solid #2563eb",
+                            color: "#2563eb",
+                            fontSize: 11,
+                            fontWeight: 500,
+                            backgroundColor: "white",
+                          }}
+                        >
+                          プランをアップグレード
+                        </Link>
+                      )}
+
+                      {currentPlan === "paid" && (
+                        <Link
+                          href="/billing"
+                          style={{
+                            textDecoration: "none",
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            border: "1px solid #e5e7eb",
+                            color: "#374151",
+                            fontSize: 11,
+                            fontWeight: 500,
+                            backgroundColor: "white",
+                          }}
+                        >
+                          料金プランを確認
+                        </Link>
+                      )}
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: "999px",
+                      background:
+                        "linear-gradient(135deg, #f97316, #ec4899, #6366f1)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "white",
+                      fontSize: 14,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {email ? email[0]?.toUpperCase() : "S"}
+                  </div>
                 </div>
               </div>
             </header>
+
+            {/* プラン状況の案内カード */}
+            <section
+              style={{
+                marginBottom: 12,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              {currentPlan === "free" || subscriptionStatus !== "active" ? (
+                <div
+                  style={{
+                    backgroundColor: "#eff6ff",
+                    borderRadius: 14,
+                    padding: 12,
+                    border: "1px solid #bfdbfe",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: "#1e3a8a",
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                      現在は無料版でご利用中です
+                    </div>
+                    <div>
+                      一部のセクションや機能がロックされています。有料プランにアップグレードすると、すべての学習コンテンツにアクセスできます。
+                    </div>
+                  </div>
+                  <Link
+                    href="/billing"
+                    style={{
+                      whiteSpace: "nowrap",
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      border: "none",
+                      background:
+                        "linear-gradient(90deg, #2563eb, #4f46e5)",
+                      color: "white",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    プランを確認する
+                  </Link>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    backgroundColor: "#fefce8",
+                    borderRadius: 14,
+                    padding: 12,
+                    border: "1px solid #facc15",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                    fontSize: 12,
+                    color: "#78350f",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                      次のステップ：より実践的なサポートへ
+                    </div>
+                    <div>
+                      学習が進んできた方には、プロと一緒に進めるコンサルティングプランもご用意しています。必要になったタイミングでいつでも相談できます。
+                    </div>
+                  </div>
+                  <Link
+                    href="/billing"
+                    style={{
+                      whiteSpace: "nowrap",
+                      padding: "6px 10px",
+                      borderRadius: 999,
+                      border: "1px solid #facc15",
+                      backgroundColor: "white",
+                      color: "#92400e",
+                      fontSize: 11,
+                      fontWeight: 500,
+                      textDecoration: "none",
+                    }}
+                  >
+                    料金プランを見る
+                  </Link>
+                </div>
+              )}
+            </section>
 
             {/* メインコンテンツ: 上部2カラム + 下部セクション一覧 */}
             <div

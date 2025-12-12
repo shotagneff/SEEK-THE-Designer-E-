@@ -149,9 +149,10 @@ export function SectionClient({ sectionId }: { sectionId: string }) {
 
           <section
             style={{
-              backgroundColor: "#ffffff",
-              borderRadius: 12,
-              padding: 12,
+              background:
+                "linear-gradient(135deg, #f9fafb, #e5e7eb)", // 淡いグラデーション背景
+              borderRadius: 16,
+              padding: 14,
               border: "1px solid #e5e7eb",
             }}
           >
@@ -170,7 +171,7 @@ export function SectionClient({ sectionId }: { sectionId: string }) {
                   color: "#111827",
                 }}
               >
-                このセクションの動画（ダミー）
+                このセクションの動画
               </h2>
               <span
                 style={{
@@ -221,12 +222,14 @@ export function SectionClient({ sectionId }: { sectionId: string }) {
                   return (
                     <li
                       key={v.id}
+                      className="video-card"
                       style={{
-                        borderRadius: 14,
-                        backgroundColor: "#f9fafb",
+                        borderRadius: 16,
+                        backgroundColor: "#ffffff",
                         padding: 0,
-                        border: "1px solid #e5e7eb",
+                        border: "1px solid #c7d2fe",
                         overflow: "hidden",
+                        boxShadow: "0 10px 25px rgba(15,23,42,0.06)",
                       }}
                     >
                       <Link

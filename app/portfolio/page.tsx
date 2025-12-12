@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { Sidebar } from "@/components/Sidebar";
@@ -7,17 +8,53 @@ import { Sidebar } from "@/components/Sidebar";
 export default function PortfolioPage() {
   const router = useRouter();
 
-  // ダミーユーザープロフィール
-  const user = {
-    name: "山田 太郎",
-    title: "UIデザイナー見習い",
-  };
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [savingGoal, setSavingGoal] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [goalMessage, setGoalMessage] = useState<string | null>(null);
 
-  const summaryCards = [
-    { id: "courses", label: "完了コース数", value: 3, monthlyDelta: "+1(今月)" },
-    { id: "skills", label: "獲得スキル数", value: 12, monthlyDelta: "+2(今月)" },
-    { id: "time", label: "総学習時間", value: 48, unit: "h", monthlyDelta: "+5h(今月)" },
-  ];
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
+  const [learningGoal, setLearningGoal] = useState("");
+  const [editingGoal, setEditingGoal] = useState(false);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      setLoadingProfile(true);
+      setProfileError(null);
+
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (error || !user) {
+        setProfileError("プロフィール情報の取得に失敗しました。ログインし直してください。");
+        setLoadingProfile(false);
+        return;
+      }
+
+      setUserId(user.id);
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("name, learning_goal")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        setProfileError("プロフィール情報の取得に失敗しました。");
+        setLoadingProfile(false);
+        return;
+      }
+
+      setUserName((profile?.name as string) ?? null);
+      setLearningGoal((profile?.learning_goal as string) ?? "");
+      setLoadingProfile(false);
+    };
+
+    loadProfile();
+  }, []);
 
   const timelineSections = Array.from({ length: 10 }).map((_, i) => {
     const index = i + 1;
@@ -77,6 +114,32 @@ export default function PortfolioPage() {
       badge: "AI評価: 情報設計 A-",
     },
   ];
+
+  const handleSaveGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId) return;
+
+    setSavingGoal(true);
+    setProfileError(null);
+    setGoalMessage(null);
+
+    const trimmed = learningGoal.trim();
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ learning_goal: trimmed.length > 0 ? trimmed : null })
+      .eq("id", userId);
+
+    if (error) {
+      setProfileError(
+        "学習目標の更新に失敗しました。時間をおいて再度お試しください。"
+      );
+    } else {
+      setGoalMessage("学習目標を更新しました。");
+    }
+
+    setSavingGoal(false);
+  };
 
   return (
     <main
@@ -159,7 +222,7 @@ export default function PortfolioPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {user.name}
+                  {userName ?? "ゲスト"}
                 </span>
                 <button
                   type="button"
@@ -193,6 +256,200 @@ export default function PortfolioPage() {
               </button>
             </div>
           </header>
+
+          {/* 学習目標（マイページ要素） */}
+          <section
+            style={{
+              backgroundColor: "white",
+              borderRadius: 18,
+              padding: 14,
+              boxShadow: "0 10px 30px rgba(15,23,42,0.06)",
+            }}
+          >
+            <h2
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                margin: 0,
+                marginBottom: 6,
+              }}
+            >
+              学習目標
+            </h2>
+            <p
+              style={{
+                fontSize: 12,
+                color: "#6b7280",
+                margin: 0,
+                marginBottom: 8,
+              }}
+            >
+              チュートリアルで設定した学習目標を、ここで確認できます。必要なときだけ「編集する」ボタンから更新してください。
+            </p>
+
+            {/* 現在の学習目標を目立つカードで表示 */}
+            {!loadingProfile && learningGoal.trim().length > 0 && (
+              <div
+                style={{
+                  marginBottom: 10,
+                  borderRadius: 14,
+                  padding: 12,
+                  background:
+                    "linear-gradient(135deg, #eff6ff, #e0f2fe)",
+                  border: "1px solid #bfdbfe",
+                  boxShadow: "0 10px 26px rgba(148,163,184,0.35)",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: "#1d4ed8",
+                    marginBottom: 4,
+                    fontWeight: 600,
+                  }}
+                >
+                  現在の学習目標
+                </div>
+                <div
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 700,
+                    color: "#111827",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {learningGoal}
+                </div>
+              </div>
+            )}
+
+            {loadingProfile ? (
+              <p style={{ fontSize: 13 }}>プロフィールを読み込み中...</p>
+            ) : editingGoal ? (
+              <form
+                onSubmit={handleSaveGoal}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                }}
+              >
+                <textarea
+                  rows={3}
+                  value={learningGoal}
+                  onChange={(e) => setLearningGoal(e.target.value)}
+                  placeholder="あなたの言葉で、今の学習目標を1文で書いてみてください。"
+                  style={{
+                    width: "100%",
+                    borderRadius: 12,
+                    border: "1px solid #d1d5db",
+                    padding: "8px 10px",
+                    fontSize: 13,
+                    resize: "vertical",
+                  }}
+                />
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 11,
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>
+                    目標はマイポートフォリオや動画ページで参照されます。
+                  </span>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setEditingGoal(false)}
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: 999,
+                        border: "1px solid #e5e7eb",
+                        backgroundColor: "white",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingGoal}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 999,
+                        border: "none",
+                        background:
+                          "linear-gradient(90deg, rgba(37,99,235,1), rgba(59,130,246,1))",
+                        color: "white",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {savingGoal ? "保存中..." : "学習目標を保存"}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <div
+                style={{
+                  marginTop: 4,
+                  display: "flex",
+                  justifyContent: "flex-end",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setEditingGoal(true)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    border: "1px solid #e5e7eb",
+                    backgroundColor: "white",
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  学習目標を編集する
+                </button>
+              </div>
+            )}
+
+            {goalMessage && (
+              <p
+                style={{
+                  marginTop: 6,
+                  fontSize: 12,
+                  color: "#15803d",
+                }}
+              >
+                {goalMessage}
+              </p>
+            )}
+
+            {profileError && !loadingProfile && (
+              <p
+                style={{
+                  marginTop: 6,
+                  fontSize: 12,
+                  color: "#b91c1c",
+                }}
+              >
+                {profileError}
+              </p>
+            )}
+          </section>
 
           {/* 成果物パネルエリア */}
           <section
@@ -300,73 +557,6 @@ export default function PortfolioPage() {
                 </button>
               ))}
             </div>
-          </section>
-
-          {/* 概要表示セクション */}
-          <section
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: 12,
-            }}
-          >
-            {summaryCards.map((c) => (
-              <div
-                key={c.id}
-                style={{
-                  backgroundColor: "white",
-                  borderRadius: 16,
-                  padding: 14,
-                  boxShadow: "0 10px 30px rgba(15,23,42,0.06)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 6,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "#6b7280",
-                  }}
-                >
-                  {c.label}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-end",
-                    gap: 4,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 22,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {c.value}
-                  </span>
-                  {c.unit && (
-                    <span
-                      style={{
-                        fontSize: 12,
-                        color: "#6b7280",
-                      }}
-                    >
-                      {c.unit}
-                    </span>
-                  )}
-                </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: "#16a34a",
-                  }}
-                >
-                  {c.monthlyDelta}
-                </div>
-              </div>
-            ))}
           </section>
 
           {/* 学習の軌跡：デザインコンセプトの形成 */}
